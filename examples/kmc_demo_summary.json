@@ -1,0 +1,31 @@
+{
+  "purpose": "Software demonstration; not a converged diffusion calculation.",
+  "runs": [
+    {
+      "mechanism": "metal",
+      "system": "TiZrHf",
+      "temperature_K": 2800,
+      "jumps": 100,
+      "D_m2_per_s": 2.1107283328155746e-18,
+      "correlation_factor": 0.11,
+      "jump_frequency_per_s": 1137.092704547111,
+      "simulated_time_s": 2.1985894289909433e-05,
+      "child_wall_time_s": 4.623064682000006,
+      "structure_seed": 20361117,
+      "event_seed": 20363917
+    },
+    {
+      "mechanism": "carbon",
+      "system": "TiZrHf",
+      "temperature_K": 2800,
+      "jumps": 100,
+      "D_m2_per_s": 4.849722207058088e-16,
+      "correlation_factor": 0.19,
+      "jump_frequency_per_s": 151258.39242286436,
+      "simulated_time_s": 1.6528008528683116e-07,
+      "child_wall_time_s": 8.090771275000009,
+      "structure_seed": 20361117,
+      "event_seed": 20363917
+    }
+  ]
+}
