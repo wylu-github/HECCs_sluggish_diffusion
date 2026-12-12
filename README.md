@@ -1,4 +1,4 @@
-# Sluggish Diffusion in High-Entropy Carbide Ceramics
+# Diffusion in High-Entropy Carbide Ceramics
 
 This repository contains the machine-learning models, kinetic Monte Carlo (kMC) simulations, and chemical short-range-order (SRO) calculations used in:
 
