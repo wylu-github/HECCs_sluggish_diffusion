@@ -1,0 +1,25 @@
+#!/bin/bash
+#SBATCH --partition=gpu_a100
+#SBATCH --job-name=Energy
+#SBATCH --nodes=1                # 1 computer nodes
+#SBATCH --ntasks-per-node=1      # 1 MPI tasks on EACH NODE
+#SBATCH --qos=normal
+######SBATCH --cpus-per-task=2        # 4 OpenMP threads on EACH MPI TASK
+#SBATCH --gres=gpu:1             # Using 1 GPU card
+#SBATCH --mem=55GB               # Request 50GB memory
+#SBATCH --time=05-00:00:00        # Time limit day-hrs:min:sec
+#######SBATCH --output=gpujob_%j.log   # Standard output
+#######SBATCH --error=gpujob_%j.err    # Standard error log
+
+
+module load CUDA/11.7.0
+conda activate ncgnn
+
+python main_new.py \
+  --task regression \
+  --train_data TiZrHfNbTa_train.json \
+  --val_data TiZrHfNbTa_val.json \
+  --embedding onehot-embedding.json \
+  --savepath runs/TiZrHfNbTa \
+  --epochs 1000
+
