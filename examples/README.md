@@ -26,7 +26,7 @@ Expected files:
 
 The CSV columns are `model`, `configuration_id`, `DFT_barrier_eV`, and
 `predicted_barrier_eV`. Compare with the distributed reference file
-[`expected/barrier_predictions.csv`](expected/barrier_predictions.csv).
+[`barrier_predictions.csv`](barrier_predictions.csv)
 Small floating-point differences may occur across PyTorch versions or platforms.
 The additional CPU validation matched the reference within absolute tolerance
 `1e-5` eV and relative tolerance `1e-6`.
@@ -60,7 +60,7 @@ simulated time, random seeds, and measured child-process wall-clock time.
 The completed-task checkpoint is not a full atomic-state restart file.
 
 Reference results are provided in
-[`expected/kmc_demo_summary.json`](expected/kmc_demo_summary.json):
+[`kmc_demo_summary.json`](kmc_demo_summary.json)
 
 | Mechanism | Jumps | Example D (m²/s) | Correlation factor | Simulated time (s) |
 |---|---:|---:|---:|---:|
