@@ -1,679 +1,459 @@
-# Diffusion in high-entropy carbide ceramics
+# Sluggish Diffusion in High-Entropy Carbide Ceramics
 
-Code and supporting computational files for **“Unveiling the existence and origin
-of sluggish diffusion in high-entropy ceramics”**.
+This repository contains the machine-learning models, kinetic Monte Carlo (kMC) simulations, and chemical short-range-order (SRO) calculations used in:
 
-This repository contains migration-barrier regression models, vacancy-mediated
-kinetic Monte Carlo (kMC) simulations, and nested crystal graph neural network
-(NCGNN)-assisted Metropolis Monte Carlo (MMC) calculations of chemical
-short-range order (SRO) in carbides containing Ti, Zr, Hf, Nb, and Ta.
+**“Unveiling the existence and origin of sluggish diffusion in high-entropy ceramics”**
 
-## Repository contents
+The code supports three main workflows:
 
-| Location | Contents |
-|---|---|
-| `ML/model_VZr/` | M–VM training and tuning scripts, labeled features, trained weights, scaler, and predictions |
-| `ML/model_VZr_VC/` | M–VMC training and tuning scripts, labeled features, trained weights, scaler, and predictions |
-| `ML/model_VC/` | C–VC training and tuning scripts, labeled features, trained weights, scaler, and predictions |
-| `kMC/model/` | Shared kMC modules, migration-barrier models, scalers, parameters, and the initial B1 structure |
-| `kMC/code/` | Batch drivers for metal and carbon diffusion |
-| `kMC/results/` | Previously computed diffusion results, logs, and checkpoint files |
-| `SRO/NCGNN/` | NCGNN architecture, training and prediction scripts, elemental embeddings, and training histories |
-| `SRO/NCGNN_MC/2000/` | MMC scripts, initial structure, and archived results at 2000 K |
-| `SRO/NCGNN_MC/2800/` | MMC scripts, initial structure, and archived results at 2800 K |
-| `SRO/NCGNN_MC/3600/` | MMC scripts, initial structure, and archived results at 3600 K |
-| `examples/` | Small demonstrations and reference outputs |
-| `tools/` | Environment inspection, demonstration validation, and dataset extraction utilities |
-| `docs/` | Algorithm descriptions, model card, environment information, and reproducibility documentation |
+- Training and evaluating neural-network models for vacancy-mediated migration barriers.
+- Performing machine-learning-assisted kMC simulations of metallic and carbon diffusion.
+- Training a nested crystal graph neural network (NCGNN) and coupling it with Metropolis Monte Carlo (MMC) simulations to investigate chemical SRO.
 
-### Model naming
+## 1. Repository contents
 
-The filenames retain the following historical labels:
+| Directory or file | Description |
+| --- | --- |
+| `ML/model_VZr/` | Migration-barrier model for M–VM exchanges |
+| `ML/model_VZr_VC/` | Migration-barrier model for M–VMC exchanges |
+| `ML/model_VC/` | Migration-barrier model for C–VC exchanges |
+| `kMC/model/` | kMC implementation, feature construction, trained migration-barrier models, and reference structure |
+| `kMC/code/` | Batch drivers for diffusion simulations |
+| `kMC/results/` | Archived simulation results |
+| `SRO/NCGNN/` | NCGNN training and energy-prediction code |
+| `SRO/NCGNN_MC/2000/` | MMC calculations at 2000 K |
+| `SRO/NCGNN_MC/2800/` | MMC calculations at 2800 K |
+| `SRO/NCGNN_MC/3600/` | MMC calculations at 3600 K |
+| `examples/` | Migration-barrier prediction and short kMC examples |
+| `requirements-core.txt` | Dependencies for migration-barrier models and kMC |
+| `requirements-sro.txt` | Dependencies for NCGNN and MMC |
+| `LICENSE` | License for original contributions |
+| `THIRD_PARTY_NOTICES.md` | Third-party code acknowledgements and licensing information |
 
-| File label | Migration mechanism |
-|---|---|
-| `VZr` | M–VM: metal atom–metal vacancy exchange |
-| `VZr_VC` | M–VMC: metal migration in the presence of a neighboring carbon vacancy |
-| `VC` | C–VC: carbon atom–carbon vacancy exchange |
-| `VC_VZr` | C–VMC: carbon migration in the presence of a neighboring metal vacancy |
+### Migration-mechanism notation
 
-`VZr` is a historical filename and does not restrict the migrating metal to Zr.
+| Code label | Physical mechanism |
+| --- | --- |
+| `VZr` | M–VM: metallic atom exchange with a metal vacancy |
+| `VZr_VC` | M–VMC: metallic atom exchange with a metal–carbon divacancy |
+| `VC` | C–VC: carbon atom exchange with a carbon vacancy |
 
-The first three model folders contain the training scripts, labeled feature
-tables, trained weights, scalers, and prediction workbooks. A fourth C–VMC
-checkpoint is provided under `kMC/model/`, but its corresponding training
-dataset and training scripts are not included in the current repository.
+`VZr` is a legacy identifier used in filenames and does not restrict the migrating metallic species to Zr.
 
-## Data and model availability
+## 2. System requirements and installation
 
-The distributed files support the three barrier-prediction demonstrations,
-short metal and carbon kMC calculations, and analysis of the archived MMC
-results.
+Two separate Python environments are used. Install the migration-barrier/kMC and SRO dependencies in separate environments.
 
-Full NCGNN training and new NCGNN-assisted MMC calculations additionally require:
-
-- The graph dataset containing the DFT configurational energies.
-- The corresponding training and validation partitions.
-- The trained NCGNN energy checkpoint, `best.pth.tar`.
-- The matching elemental embedding and architecture parameters.
-
-The large graph dataset and trained NCGNN checkpoint are not included in the
-current repository. Their persistent download links and file information will
-be documented in [DATA_AVAILABILITY.md](docs/DATA_AVAILABILITY.md) when deposited.
-
-The learning-history JSON files under `SRO/NCGNN/` are training records and
-cannot substitute for the graph dataset.
-
-For a detailed inventory, see
-[DATA_AVAILABILITY.md](docs/DATA_AVAILABILITY.md).
-
-## System requirements
-
-### Software
-
-The small demonstrations were tested using:
-
-| Software | Version |
-|---|---|
-| Python | 3.12.16 |
-| PyTorch | 2.6.0, CPU |
-| NumPy | 1.26.4 |
-| SciPy | 1.17.0 |
-| pandas | 2.2.3 |
-| scikit-learn | 1.3.2 |
-| joblib | 1.5.3 |
-| Matplotlib | 3.10.8 |
-| openpyxl | 3.1.5 |
-| ASE | 3.30.0 |
-| DScribe | 2.1.3 |
-
-The SRO modules additionally require `pymatgen`, `tqdm`, and `torch-scatter`.
-
-The supplied scalers were saved using scikit-learn 1.3.2. Using the same
-version avoids assuming compatibility with a different serialization format.
-
-The complete documentation-validation environment is recorded in:
-
-- [environment_validation.md](docs/environment_validation.md)
-- [environment_validation.json](docs/environment_validation.json)
-- [validation_environment_packages.txt](docs/validation_environment_packages.txt)
-
-These records describe the environment used for the software checks, not the
-historical production environment used for the manuscript calculations.
-
-### Hardware and operating system
-
-The demonstrations were tested on Linux x86-64 using CPU execution. A GPU is
-not required for the barrier-prediction and short kMC demonstrations.
-
-NCGNN training may benefit from a CUDA-capable GPU. Windows and macOS have
-not been tested in this documentation release.
-
-VASP is not required for the included demonstrations. It is a separate,
-licensed dependency for generating new DFT training labels.
-
-## Installation
-
-Clone the repository and create an isolated Python environment:
+### 2.1 Download the repository
 
 ```bash
 git clone https://github.com/wylu-github/HECCs_sluggish_diffusion.git
 cd HECCs_sluggish_diffusion
-
-python3.12 -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
 ```
 
-Install CPU PyTorch and the core dependencies:
+### 2.2 Migration-barrier and kMC environment
+
+The research environment used:
+
+- Linux, x86_64
+- Python 3.8.20
+- PyTorch 2.0.0, CUDA 11.7 build
+- NumPy 1.24.3
+- SciPy 1.10.1
+- pandas 2.0.3
+- scikit-learn 1.3.2
+- joblib 1.4.2
+- Matplotlib 3.7.2
+- openpyxl 3.1.5
+- ASE 3.23.0
+- DScribe 2.1.1
+
+An NVIDIA RTX A6000 was available in this environment. The supplied migration-barrier prediction and kMC examples can run on a CPU.
+
+Using Conda:
 
 ```bash
-python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+conda create -n hecc-kmc python=3.8.20 -y
+conda activate hecc-kmc
+
+python -m pip install torch==2.0.0 --index-url https://download.pytorch.org/whl/cu117
 python -m pip install -r requirements-core.txt
 ```
 
-For the SRO modules, additionally install:
+### 2.3 SRO environment
+
+The SRO environment used:
+
+- Python 3.9.25
+- PyTorch 2.5.1
+- torch-scatter 2.1.2+pt25cu121
+- pymatgen 2024.8.9
+- NumPy 1.26.4
+- SciPy 1.13.1
+- pandas 2.3.3
+- scikit-learn 1.6.1
+- ASE 3.23.0
+- openpyxl 3.1.5
+- tqdm 4.67.1
+
+Install this environment separately:
 
 ```bash
+conda create -n hecc-sro python=3.9.25 -y
+conda activate hecc-sro
+
 python -m pip install -r requirements-sro.txt
-python -m pip install --only-binary=:all: torch-scatter -f https://data.pyg.org/whl/torch-2.6.0+cpu.html
 ```
 
-The `torch-scatter` package must match the installed PyTorch and CPU/CUDA
-versions. For GPU installations, follow the corresponding instructions:
+The SRO requirements file specifies the CUDA 12.1 PyTorch build and the corresponding torch-scatter wheel source. These builds must remain compatible.
 
-- PyTorch: https://pytorch.org/get-started/locally/
-- torch-scatter: https://github.com/rusty1s/pytorch_scatter#installation
+Installation time depends on network speed and the availability of precompiled packages. Installation time on a standard desktop computer has not been benchmarked.
 
-Installation time on a normal desktop has not yet been benchmarked.
+## 3. Quick-start examples
 
-### Inspecting the computational environment
+Run the following examples from the repository root using the `hecc-kmc` environment.
 
-Run the following command in each environment used for the calculations:
+### 3.1 Migration-barrier prediction
 
 ```bash
-python tools/inspect_environment.py \
-    --output environment_report.json \
-    --markdown environment_report.md
+conda activate hecc-kmc
+python examples/predict_barriers.py
 ```
 
-The report includes the operating system, Python and package versions, CPU,
-memory, and available GPU information.
+This example loads the three trained migration-barrier models and predicts barriers for the first ten configurations in each corresponding feature workbook.
 
-On a cluster, run the script on the actual compute node. A login-node report
-does not identify the hardware available to the original calculation.
-
-## Demonstrations
-
-Run the following commands from the repository root unless otherwise stated.
-
-Generated outputs are written to `examples/generated/`, preserving the
-distributed model weights and archived calculation results.
-
-### 1. Migration-barrier prediction
-
-```bash
-python examples/predict_barriers.py --rows 10
-```
-
-This demonstration:
-
-1. Reads ten real feature rows from each of the three supplied training folders.
-2. Loads the corresponding scaler and trained model.
-3. Predicts the migration barriers on the CPU.
-4. Exports the reference DFT barriers and predicted barriers.
-
-Expected outputs:
+It generates:
 
 - `examples/generated/barrier_predictions.csv`
 - `examples/generated/barrier_predictions.summary.json`
 
-The CSV contains 30 rows with the following columns:
+The CSV contains the model identifier, configuration identifier, DFT barrier, and predicted barrier, with energies in eV.
 
-- Model label.
-- Configuration identifier.
-- DFT migration barrier in eV.
-- Predicted migration barrier in eV.
+A reference output is available at:
 
-Reference predictions are provided in:
+[examples/barrier_predictions.csv](examples/barrier_predictions.csv)
+
+This example checks model loading, preprocessing, and prediction. It uses existing dataset entries and is not an independent evaluation dataset.
+
+### 3.2 Short kMC simulations
+
+```bash
+python examples/run_kmc_demo.py
+```
+
+The example performs separate metallic and carbon diffusion simulations for `(TiZrHf)C` at 2800 K, using 100 accepted jumps per simulation.
+
+Outputs are written to:
 
 ```text
-examples/expected/barrier_predictions.csv
+examples/generated/kmc_demo/
 ```
 
-These existing dataset rows are used to demonstrate software execution.
-They do not constitute an independent model evaluation.
+They include:
 
-### 2. Metal-vacancy kMC
+- `kmc_metal.xlsx`
+- `kmc_carbon.xlsx`
+- Result checkpoint files
+- `metal_demo.log`
+- `carbon_demo.log`
+- `summary.json`
 
-Run a short calculation for equiatomic `(TiZr)C` at 2800 K:
+A reference summary is available at:
+
+[examples/kmc_demo_summary.json](examples/kmc_demo_summary.json)
+
+To change the number of jumps:
 
 ```bash
-python kMC/code/run_vme_all_systems_temperatures.py \
-    --workdir kMC/model \
-    --systems TiZr \
-    --temperatures 2800 \
-    --steps 100 \
-    --workers 1 \
-    --msd-interval 10 \
-    --output examples/generated/kmc_metal.xlsx \
-    --fresh
+python examples/run_kmc_demo.py --steps 1000
 ```
 
-Expected outputs:
+The default example is intended to verify execution and output generation. Diffusivities from 100 jumps should not be treated as converged production results.
 
-- `examples/generated/kmc_metal.xlsx`
-- `examples/generated/kmc_metal.checkpoint.json`
+In an additional CPU verification environment using Python 3.12.16 and PyTorch 2.6.0, the metallic and carbon examples took approximately 5 s and 8 s, respectively, including subprocess startup. These timings are indicative and depend on the computer and software environment.
 
-The workbook contains `Summary` and `TiZr` sheets.
+## 4. Migration-barrier models
 
-### 3. Carbon-vacancy kMC
+Each directory under `ML/` contains the feature workbook, neural-network implementation, training scripts, and saved model files.
 
-```bash
-python kMC/code/run_vc_all_systems_temperatures.py \
-    --workdir kMC/model \
-    --systems TiZr \
-    --temperatures 2800 \
-    --steps 100 \
-    --workers 1 \
-    --output examples/generated/kmc_carbon.xlsx \
-    --fresh
-```
+The principal files are:
 
-Expected outputs:
+| File | Purpose |
+| --- | --- |
+| `features.xlsx` | Configuration identifiers, input features, and DFT migration barriers |
+| `migration_energy_nn.py` | Neural-network definition |
+| `hyperparameter_tuning.py` | Hyperparameter selection |
+| `train_and_evaluate.py` | Model training and evaluation |
+| `best_params_*.pkl` | Saved hyperparameters |
+| `scaler_*.pkl` | Saved feature scaler |
+| `final_*_model.pth` | Trained model weights |
+| `model_predictions.xlsx` | Exported predictions |
 
-- `examples/generated/kmc_carbon.xlsx`
-- `examples/generated/kmc_carbon.checkpoint.json`
+In each feature workbook, the first column contains configuration identifiers, the intermediate columns contain input features, and the final column contains the DFT migration barrier in eV.
 
-The kMC outputs include:
-
-- Tracer diffusion coefficient in m²/s.
-- Correlation factor.
-- Elapsed simulated time in seconds.
-- Jump frequency in s⁻¹.
-- Number of jumps.
-- Random seeds.
-
-The 100-step examples demonstrate program execution and are not converged
-production diffusivities.
-
-The checkpoint files record completed tasks. They do not contain the full
-atomic state needed to resume an interrupted trajectory.
-
-### 4. Analysis of archived MMC results
-
-```bash
-python examples/analyze_archived_sro.py
-```
-
-This exports the previously computed energies and SRO parameters at 2000,
-2800, and 3600 K to:
-
-```text
-examples/generated/archived_sro/
-```
-
-Each temperature has 10,000 energy records and 25 ordered metal-pair SRO columns.
-
-This demonstration analyzes existing results. It does not rerun MMC and does
-not require the NCGNN checkpoint.
-
-### Demonstration runtimes
-
-The following wall times were measured in the documentation-validation
-environment and include process startup and imports:
-
-| Demonstration | Measured wall time |
-|---|---:|
-| Barrier prediction: three models, ten rows each | 3.06 s |
-| Metal kMC: 100 jumps | 3.70 s |
-| Carbon kMC: 100 jumps | 7.91 s |
-| Export of three archived MMC runs | 4.70 s |
-
-Actual runtimes depend on hardware, software versions, and system load.
-
-Run the demonstrations and output checks together using:
-
-```bash
-python tools/validate_demos.py
-```
-
-See [VALIDATION.md](docs/VALIDATION.md) for the test environment, validation
-scope, and expected outputs.
-
-## Migration-barrier model training
-
-### Input format
-
-Each `features.xlsx` workbook contains:
-
-- First column: configuration identifier.
-- Intermediate columns: numerical input features.
-- Last column: DFT migration barrier in eV.
-
-Feature column order must remain unchanged.
-
-| Model folder | Number of input features | Number of labeled rows |
-|---|---:|---:|
-| `ML/model_VZr/` | 50 | 650 |
-| `ML/model_VZr_VC/` | 65 | 650 |
-| `ML/model_VC/` | 45 | 350 |
-
-### Training commands
-
-Run the original scripts from the corresponding model directory:
-
-```bash
-cd ML/model_VZr
-
-python hyperparameter_tuning.py
-MPLBACKEND=Agg python train_and_evaluate.py
-```
-
-The same commands apply to `ML/model_VZr_VC/` and `ML/model_VC/`.
-
-Hyperparameter tuning evaluates 27 combinations using five-fold shuffled
-cross-validation and 100 epochs per fold. Final training uses 100 epochs.
-
-These programs overwrite their associated parameter files, prediction
-workbooks, scalers, and/or trained weights. Use a separate working copy when
-preserving the distributed files.
-
-### Model architecture and evaluation
-
-The supplied legacy model definitions apply two affine layers without an
-activation between them. Although a ReLU module is declared, it is not used
-in the corresponding `forward()` functions.
-
-The current training scripts standardize the feature tables before splitting,
-and the tuning scripts operate on the full feature tables. These details
-must be considered when interpreting the reported evaluation.
-
-See:
-
-- [MODEL_CARD.md](docs/MODEL_CARD.md)
-- [ALGORITHMS.md](docs/ALGORITHMS.md)
-- [REPRODUCIBILITY_REVIEW.md](docs/REPRODUCIBILITY_REVIEW.md)
-
-Changing preprocessing or adding an activation changes the training workflow
-or model behavior and requires a separate evaluation.
-
-## kMC calculations
-
-### Input structure and geometry
-
-The supplied structure is:
-
-```text
-kMC/model/POSCAR_101010_ZrC
-```
-
-It contains an initial B1 lattice with 4,000 carbon sites and 4,000 metal
-sites in a 45 Å cubic simulation cell.
-
-Metal identities are assigned according to the requested composition.
-
-The feature definitions and neighbor-shell distances assume a B1 lattice
-parameter of 4.5 Å. Changing the input cell alone does not automatically
-adapt the feature definitions.
-
-The default `atom_num=4000` is the nominal sublattice normalization used by
-the distributed drivers.
-
-### Temperature-dependent diffusion
-
-The metal and carbon temperature drivers support all 25 equiatomic
-combinations containing two, three, or four metals selected from:
-
-```text
-Ti, Zr, Hf, Nb, Ta
-```
-
-Default temperatures are:
-
-```text
-3600, 3200, 2800, 2400, 2000 K
-```
-
-Examples of valid system labels are:
-
-```text
-TiZr
-TiZrHf
-TiZrHfNb
-```
-
-Multiple systems can be selected using:
-
-```bash
---systems TiZr,TiZrHf
-```
-
-These batch selectors do not accept single-element or five-element system
-names.
-
-Increase `--steps` for longer calculations and select `--workers` according
-to the available CPU resources.
-
-### Carbon-vacancy-dependent metal diffusion
-
-```bash
-python kMC/code/run_vme_all_systems_carbon_content.py \
-    --workdir kMC/model \
-    --systems TiZr \
-    --temperature 2800 \
-    --contents 0,100,200,300,400,500,600 \
-    --steps 100000 \
-    --workers 1 \
-    --output examples/generated/kmc_carbon_content.xlsx \
-    --fresh
-```
-
-The vacancy counts correspond to 0–15% of the 4,000 carbon-sublattice sites.
-
-Without an explicit `--systems` argument, this driver uses the 20 equiatomic
-two- and three-metal combinations.
-
-Use distinct output paths when changing temperatures, seeds, or other
-simulation settings, because checkpoint keys do not encode every parameter.
-
-### Direct configuration-based execution
-
-The direct entry point:
-
-```text
-kMC/model/fast_kmc.py
-```
-
-uses its `RUN_CONFIG` dictionary rather than the batch command-line options.
-Supported metal fractions and other settings can be edited in that dictionary.
-
-The carbon batch driver uses the C–VC model. The presence of a C–VMC checkpoint
-does not mean that this driver invokes it.
-
-### Vacancy-environment scope
-
-The distributed carbon-vacancy placement routine imposes an initial minimum
-distance between carbon vacancies.
-
-This spacing rule is not equivalent to explicitly enforcing at most one carbon
-vacancy in every migrating metal atom's first-neighbor shell. The actual
-production implementation and the stated modeling constraints should therefore
-be checked together.
-
-See [REPRODUCIBILITY_REVIEW.md](docs/REPRODUCIBILITY_REVIEW.md) for details.
-
-## NCGNN training and prediction
-
-### Required files
-
-Full training requires the graph dataset and its split files:
-
-```text
-TiZrHfNbTa.json
-TiZrHfNbTa_train.json
-TiZrHfNbTa_val.json
-onehot-embedding.json
-```
-
-Each graph record contains lattice parameters, a compositional graph mapping,
-and an energy target.
-
-The energy target is expressed in eV per input supercell, not eV/atom.
-
-The compositional edge features include first- and second-neighbor
-metal Warren–Cowley parameters.
-
-### Training
-
-From `SRO/NCGNN/`:
-
-```bash
-python split_json.py
-
-mkdir -p runs/TiZrHfNbTa
-
-python main_new.py \
-    --train_data TiZrHfNbTa_train.json \
-    --val_data TiZrHfNbTa_val.json \
-    --embedding onehot-embedding.json \
-    --savepath runs/TiZrHfNbTa/ \
-    --epochs 1000
-```
-
-Create the output directory before running. The trailing slash in `--savepath`
-is required by the current filename construction.
-
-The supplied splitter uses 80% training and 20% validation. For 1,050
-configurations, its third output file named `test` is empty.
-
-Validation MAE is used to select the best checkpoint. This validation set
-should not be described as a fully independent final test.
-
-### Prediction
-
-```bash
-python predict.py \
-    --test_data TiZrHfNbTa_val.json \
-    --embedding onehot-embedding.json \
-    --modelpath runs/TiZrHfNbTa/best.pth.tar \
-    --savepath runs/TiZrHfNbTa/validation_predictions.xlsx
-```
-
-The `--test_data` option is the prediction program's input argument name.
-The command above evaluates the validation partition.
-
-Prediction architecture options and elemental embeddings must match those
-used to train the checkpoint.
-
-The original training script exports predictions from the final-epoch
-in-memory model, which may differ from the selected best checkpoint.
-Use the prediction command above to evaluate the selected checkpoint explicitly.
-
-### Extracting a small demonstration dataset
-
-For a large graph JSON file, a small real subset can be extracted without
-loading the entire file into memory:
-
-```bash
-python -m pip install ijson
-
-python tools/extract_sro_demo.py \
-    --input TiZrHfNbTa.json \
-    --count 2 \
-    --output sro_demo.json.gz
-```
-
-This preserves complete graph records and writes their configuration IDs
-to a manifest.
-
-Decompress the output before using the current JSON dataset loader.
-The extracted subset is a software demonstration, not an independently
-held-out evaluation set.
-
-## NCGNN-assisted MMC
-
-### Required inputs
-
-Each temperature directory requires:
-
-```text
-POSCAR
-best.pth.tar
-onehot-embedding.json
-```
-
-The energy checkpoint must include the model state, target normalization,
-and architecture arguments.
-
-The supplied MMC input structures contain 216 atoms. Their metal counts
-approximate the equimolar composition in a cell with 108 metal sites.
-
-A model trained for one fixed supercell size should not be applied to a
-different cell size without an appropriate validation or energy formulation.
-
-### Running MMC
+### 4.1 Training
 
 For example:
 
 ```bash
-cd SRO/NCGNN_MC/2800
+cd ML/model_VZr
+python hyperparameter_tuning.py
+python train_and_evaluate.py
+```
+
+The same procedure applies in `ML/model_VZr_VC/` and `ML/model_VC/`.
+
+The tuning script performs a grid search with five-fold cross-validation. The final training script uses an 80/20 row split.
+
+The original scripts fit the feature scaler before partitioning the feature table. The supplied scripts preserve this preprocessing procedure; this should be considered when interpreting their evaluation metrics.
+
+Training and tuning can overwrite saved models, scalers, and prediction files. Use a separate working copy when retaining the archived results.
+
+### 4.2 Prediction on new data
+
+New feature arrays must follow the same feature definitions and column order as the corresponding training workbook.
+
+For each mechanism:
+
+1. Construct the required features.
+2. Apply the saved scaler for that mechanism.
+3. Load the matching network parameters and weights.
+4. Predict the migration barrier in eV.
+
+Scalers and model files from different mechanisms must not be interchanged.
+
+## 5. kMC simulations
+
+### 5.1 Temperature-dependent metallic diffusion
+
+From the repository root:
+
+```bash
+python kMC/code/run_vme_all_systems_temperatures.py \
+  --workdir kMC/model \
+  --systems TiZrHf,TiZrHfNb,HfNbTa \
+  --temperatures 2000,2400,2800,3200,3600 \
+  --steps 100000 \
+  --workers 1 \
+  --output metallic_diffusion.xlsx
+```
+
+### 5.2 Temperature-dependent carbon diffusion
+
+```bash
+python kMC/code/run_vc_all_systems_temperatures.py \
+  --workdir kMC/model \
+  --systems TiZrHf,TiZrHfNb,HfNbTa \
+  --temperatures 2000,2400,2800,3200,3600 \
+  --steps 100000 \
+  --workers 1 \
+  --output carbon_diffusion.xlsx
+```
+
+The `--workdir kMC/model` argument identifies the directory containing the model files and reference structure.
+
+The supplied temperature-sweep drivers enumerate two-, three-, and four-metal compositions. Their `--systems` option selects entries from those predefined compositions. Other compositions require modification of the composition configuration in the source code.
+
+### 5.3 Carbon-vacancy concentration series
+
+```bash
+python kMC/code/run_vme_all_systems_carbon_content.py \
+  --workdir kMC/model \
+  --systems TiZrHf,HfNbTa \
+  --steps 100000 \
+  --workers 1 \
+  --output metallic_diffusion_carbon_vacancies.xlsx
+```
+
+The supplied concentration-series driver uses 2800 K and introduces 100–600 carbon vacancies into a reference carbon sublattice containing 4000 sites.
+
+### 5.4 Algorithm and outputs
+
+For each kMC event:
+
+1. Identify candidate atom–vacancy exchanges.
+2. Construct the local features and predict the migration barriers.
+3. Calculate transition rates as `r = ν exp[−Em/(kB T)]`.
+4. Select an event with probability proportional to its rate.
+5. Advance time by `Δt = −ln(u)/Σr`, where `u` is uniformly distributed between zero and one.
+6. Update atomic positions and accumulated diffusion statistics.
+
+The scripts export diffusivities, correlation factors, jump frequencies, elapsed simulation times, and completed jump counts.
+
+Tracer diffusivities are calculated from the accumulated mean-square displacements using `D = MSD/(6t)`, with conversion from Å²/s to m²/s.
+
+The supplied reference cell contains 8000 atoms before vacancy introduction, comprising 4000 metallic sites and 4000 carbon sites. Several geometric and normalization settings are specific to this reference cell. Changing the cell size requires consistent updates to these settings.
+
+Batch checkpoint files store completed calculation results. They do not provide a complete restart of an individual atomic trajectory. Use a new output filename when changing simulation settings.
+
+## 6. SRO data and trained NCGNN checkpoint
+
+Large SRO files are deposited in Zenodo:
+
+**DFT Training Data and NCGNN Model for Chemical Short-Range Order in (TiZrHfNbTa)C**
+
+https://doi.org/10.5281/zenodo.25127306
+
+The linked record currently provides:
+
+- `best.pth.tar`
+- `TiZrHfNbTa_train.json`
+
+Additional training, validation, or test files required for a particular workflow should be obtained from the corresponding dataset release.
+
+### File use in MMC
+
+Each temperature directory under `SRO/NCGNN_MC/` requires access to:
+
+- `best.pth.tar`
+- `TiZrHfNbTa_train.json`
+- `onehot-embedding.json`
+- `POSCAR`
+
+The MMC energy predictor reads the JSON file specified by `args["train_data"]` in the checkpoint to reconstruct input feature dimensions. The JSON is used during model initialization; the NCGNN is not retrained during MMC.
+
+Ensure that the path stored in the checkpoint resolves correctly from the directory in which MMC is executed. Shared files can be copied into each temperature directory.
+
+## 7. NCGNN training and energy prediction
+
+Activate the SRO environment:
+
+```bash
+conda activate hecc-sro
+cd SRO/NCGNN
+```
+
+### 7.1 Data format
+
+The NCGNN dataset contains crystal-structure information, chemical descriptors, and DFT total energies.
+
+The model combines:
+
+- A structural graph describing crystallographic sites and interatomic distances.
+- Compositional graphs incorporating first- and second-neighbor Warren–Cowley parameters.
+
+The prediction target is the DFT total energy in eV per input supercell.
+
+### 7.2 Training
+
+After placing the appropriate training and validation JSON files in this directory:
+
+```bash
+mkdir -p runs/TiZrHfNbTa
+
+python main_new.py \
+  --train_data TiZrHfNbTa_train.json \
+  --val_data TiZrHfNbTa_val.json \
+  --embedding onehot-embedding.json \
+  --savepath runs/TiZrHfNbTa/ \
+  --epochs 1000
+```
+
+The output directory must exist. Retain the trailing slash in `--savepath`.
+
+The training procedure uses the validation MAE to select the best checkpoint. A dataset used for checkpoint selection is a validation set and should be distinguished from an independent test set.
+
+The optional `split_json.py` script partitions a complete JSON dataset. Its current default ratios allocate 80% to training and 20% to validation, leaving the test subset empty. Adjust the splitting procedure if an additional independent test set is required.
+
+### 7.3 Energy prediction
+
+With a non-empty prediction dataset and a compatible checkpoint:
+
+```bash
+python predict.py \
+  --test_data TiZrHfNbTa_test.json \
+  --embedding onehot-embedding.json \
+  --modelpath runs/TiZrHfNbTa/best.pth.tar \
+  --savepath test_predictions.xlsx
+```
+
+The network architecture settings must match those used to generate the checkpoint.
+
+The `--test_data` argument specifies the dataset to evaluate. If a validation dataset is supplied, the resulting metrics should be identified as validation metrics.
+
+## 8. NCGNN-assisted MMC simulations
+
+Separate calculation directories are provided for 2000, 2800, and 3600 K.
+
+For example, after placing the required checkpoint and JSON file in the 2000 K directory:
+
+```bash
+conda activate hecc-sro
+cd SRO/NCGNN_MC/2000
 
 mkdir -p sro_structure
-
 python mmc_carbide.py
 ```
 
-The original program performs 10,000 trial swaps at the temperature specified
-at the end of the script.
+Repeat the procedure in the `2800/` and `3600/` directories for the other temperatures.
 
-It writes:
+### 8.1 Algorithm
+
+At each MMC step:
+
+1. Randomly select two metallic atoms of different species.
+2. Exchange their positions while retaining the overall composition and carbon-sublattice occupancy.
+3. Predict the total energy of the trial configuration using the trained NCGNN.
+4. Calculate `ΔE = Etrial − Ecurrent`.
+5. Accept the exchange if `ΔE ≤ 0`; otherwise, accept it with probability `exp[−ΔE/(kB T)]`.
+6. Record the energy and Warren–Cowley SRO parameters.
+
+MMC steps represent configurational sampling and do not correspond to physical elapsed time.
+
+The supplied MMC input structures contain 216 atoms. Applying the energy model to a different supercell size requires separate validation.
+
+### 8.2 Outputs and computational time
+
+The calculation generates:
 
 - `mmc_log.txt`
 - `sro.xlsx`
 - `CONTCAR_out.vasp`
 - Periodically saved structures in `sro_structure/`
 
-Use a separate working copy to preserve the archived results.
+The supplied scripts perform 10,000 trial exchanges. Running them can overwrite existing results; use separate working copies to retain archived calculations.
 
-The corresponding programs for 2000 and 3600 K are located in their
-respective directories.
+Archived logs record approximately 18–23 h for the complete MMC runs. These are historical run times, and the hardware configuration for those runs has not been independently documented. They should not be interpreted as desktop benchmarks.
 
-### Algorithm
+## 9. Reproducibility
 
-At each MMC step:
+For reproducible calculations, retain:
 
-1. Select two metal atoms of different species.
-2. Generate a trial configuration by exchanging their positions.
-3. Predict the current and trial configurational energies.
-4. Accept energy-lowering exchanges.
-5. Accept energy-increasing exchanges with probability
-   `exp(-ΔE / (k_B T))`.
-6. Record the energy and first-neighbor metal Warren–Cowley parameters.
+- The code version or Git commit.
+- Python and package versions.
+- Input structures and dataset versions.
+- Model weights, scalers, and hyperparameters.
+- Random seeds.
+- Temperatures, vacancy concentrations, and simulation lengths.
 
-MMC steps represent trial exchanges, not elapsed physical time.
+The supplied examples verify model loading, prediction, and short kMC execution. Reproducing the complete manuscript calculations requires the corresponding production inputs, model files, and simulation settings.
 
-The NCGNN compositional features use two neighbor shells, whereas the
-distributed MMC SRO workbooks report first-neighbor parameters.
+Small numerical differences may arise across software versions or hardware. Short stochastic trajectories can also differ because of numerical changes affecting event selection.
 
-### Archived runtimes
+## 10. License and third-party code
 
-The archived logs record:
+Original contributions are distributed under the MIT License:
 
-| Temperature | Number of trial swaps | Elapsed time |
-|---|---:|---:|
-| 2000 K | 10,000 | 83,201.25 s |
-| 2800 K | 10,000 | 64,945.02 s |
-| 3600 K | 10,000 | 65,634.33 s |
+[LICENSE](LICENSE)
 
-These values are historical log records. The original hardware and
-software environment still require confirmation.
+Third-party components remain subject to their original licensing terms. Attribution and additional information are provided in:
 
-## Reproducibility documentation
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-Additional documentation is provided in:
+The NCGNN implementation builds on the framework developed by Wang and colleagues. Please also cite the original methodological work when using the SRO workflow.
 
-- [Algorithm descriptions](docs/ALGORITHMS.md)
-- [Model card](docs/MODEL_CARD.md)
-- [Data and checkpoint inventory](docs/DATA_AVAILABILITY.md)
-- [Software validation](docs/VALIDATION.md)
-- [Reproducibility and checklist review](docs/REPRODUCIBILITY_REVIEW.md)
+## 11. Citation
 
-The relevant algorithmic information should also be included or cited in
-the manuscript or Supplementary Information.
+If you use this repository, please cite the associated manuscript and the relevant underlying methods.
 
-This repository does not currently include all experimental raw data and
-processing workflows needed to reproduce every main-text and supplementary
-figure. Its present contents therefore do not, by themselves, establish an
-exemption from a separate Source Data file.
+For the deposited SRO files, cite:
 
-## Attribution
+Lu, Wenyu. *DFT Training Data and NCGNN Model for Chemical Short-Range Order in (TiZrHfNbTa)C*. Zenodo. https://doi.org/10.5281/zenodo.25127306
 
-The NCGNN framework was proposed by:
+The final publication reference will be added when available.
 
-Wang, Y. et al. Nested crystal graph neural networks for modeling chemically
-complex materials. *Acta Materialia* **303**, 121725 (2026).
+## 12. Questions
 
-https://doi.org/10.1016/j.actamat.2025.121725
+Please use the repository's GitHub Issues page for questions about installation, input formats, or code execution:
 
-The adapted SRO implementation draws on:
-
-- NCGNN: https://github.com/Yidingwyd/NCGNN
-- NCGNN with compositional edge features: https://github.com/Yidingwyd/NCGNN_v2
-- CGCNN: https://github.com/txie-93/cgcnn
-- Roost: https://github.com/CompRhys/roost
-
-Third-party attribution and licensing information is documented in
-[THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
-
-## License
-
-A repository-wide license has not yet been selected for the authors'
-original contributions.
-
-Applicable third-party copyright and license notices must be retained.
-The repository should not be described as MIT-licensed until the applicable
-terms have been confirmed and a corresponding LICENSE file has been added.
-
-Dataset licensing should be specified separately in the persistent data archive.
+https://github.com/wylu-github/HECCs_sluggish_diffusion/issues
