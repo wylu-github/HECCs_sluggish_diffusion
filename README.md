@@ -1,4 +1,4 @@
-# Diffusion in High-Entropy Carbide Ceramics
+# Sluggish Diffusion in High-Entropy Carbide Ceramics
 
 This repository contains the machine-learning models, kinetic Monte Carlo (kMC) simulations, and chemical short-range-order (SRO) calculations used in:
 
@@ -55,7 +55,7 @@ cd HECCs_sluggish_diffusion
 
 The research environment used:
 
-- Linux, x86_64
+- Linux, x86_64; kernel version `6.8.0-149-generic`
 - Python 3.8.20
 - PyTorch 2.0.0, CUDA 11.7 build
 - NumPy 1.24.3
@@ -224,9 +224,9 @@ Scalers and model files from different mechanisms must not be interchanged.
 
 ## 5. kMC simulations
 
-### 5.1 Temperature-dependent metallic diffusion
+The following commands are run from the repository root using the `hecc-kmc` environment.
 
-From the repository root:
+### 5.1 Temperature-dependent metallic diffusion
 
 ```bash
 python kMC/code/run_vme_all_systems_temperatures.py \
@@ -288,20 +288,26 @@ Batch checkpoint files store completed calculation results. They do not provide 
 
 ## 6. SRO data and trained NCGNN checkpoint
 
-Large SRO files are deposited in Zenodo:
+The SRO configuration data and trained NCGNN checkpoint are available through two version-specific Zenodo records:
 
-**DFT Training Data and NCGNN Model for Chemical Short-Range Order in (TiZrHfNbTa)C**
+| Record | Files | Use |
+| --- | --- | --- |
+| [Configuration-data release](https://doi.org/10.5281/zenodo.25128841) | `TiZrHfNbTa_train.json`, `TiZrHfNbTa_val.json`, and `TiZrHfNbTa_test.json` | Training and validation of the configurational-energy model |
+| [Checkpoint release](https://doi.org/10.5281/zenodo.25127306) | `best.pth.tar` and `TiZrHfNbTa_train.json` | Trained NCGNN checkpoint and startup reference data for MMC |
 
-https://doi.org/10.5281/zenodo.25127306
+Both records are titled **DFT Training Data and NCGNN Model for Chemical Short-Range Order in (TiZrHfNbTa)C**. Use the specific links above because the two versions contain different files.
 
-The linked record currently provides:
+### 6.1 Files for NCGNN training and prediction
 
-- `best.pth.tar`
-- `TiZrHfNbTa_train.json`
+Download the training and validation JSON files from the configuration-data release and place them in `SRO/NCGNN/`.
 
-Additional training, validation, or test files required for a particular workflow should be obtained from the corresponding dataset release.
+The deposited `TiZrHfNbTa_test.json` contains an empty JSON object (`{}`). It does not provide an independent test dataset and must not be used as input to the prediction script.
 
-### File use in MMC
+The validation file can be used to evaluate a compatible checkpoint, with the outputs identified as validation predictions.
+
+### 6.2 Files for MMC
+
+Download `best.pth.tar` and its accompanying `TiZrHfNbTa_train.json` from the checkpoint release.
 
 Each temperature directory under `SRO/NCGNN_MC/` requires access to:
 
@@ -310,13 +316,13 @@ Each temperature directory under `SRO/NCGNN_MC/` requires access to:
 - `onehot-embedding.json`
 - `POSCAR`
 
-The MMC energy predictor reads the JSON file specified by `args["train_data"]` in the checkpoint to reconstruct input feature dimensions. The JSON is used during model initialization; the NCGNN is not retrained during MMC.
+The MMC energy predictor reads the JSON file specified by `args["train_data"]` in the checkpoint to reconstruct input feature dimensions. This JSON is used during model initialization; the NCGNN is not retrained during MMC.
 
 Ensure that the path stored in the checkpoint resolves correctly from the directory in which MMC is executed. Shared files can be copied into each temperature directory.
 
 ## 7. NCGNN training and energy prediction
 
-Activate the SRO environment:
+From the repository root, activate the SRO environment and enter the NCGNN directory:
 
 ```bash
 conda activate hecc-sro
@@ -336,7 +342,7 @@ The prediction target is the DFT total energy in eV per input supercell.
 
 ### 7.2 Training
 
-After placing the appropriate training and validation JSON files in this directory:
+After placing the training and validation JSON files in this directory:
 
 ```bash
 mkdir -p runs/TiZrHfNbTa
@@ -357,25 +363,39 @@ The optional `split_json.py` script partitions a complete JSON dataset. Its curr
 
 ### 7.3 Energy prediction
 
-With a non-empty prediction dataset and a compatible checkpoint:
+To evaluate the downloaded checkpoint, place `best.pth.tar` in `SRO/NCGNN/` and use the non-empty validation dataset:
 
 ```bash
 python predict.py \
-  --test_data TiZrHfNbTa_test.json \
+  --test_data TiZrHfNbTa_val.json \
   --embedding onehot-embedding.json \
-  --modelpath runs/TiZrHfNbTa/best.pth.tar \
-  --savepath test_predictions.xlsx
+  --modelpath best.pth.tar \
+  --savepath validation_predictions.xlsx
 ```
 
 The network architecture settings must match those used to generate the checkpoint.
 
-The `--test_data` argument specifies the dataset to evaluate. If a validation dataset is supplied, the resulting metrics should be identified as validation metrics.
+To evaluate a newly trained checkpoint, replace `--modelpath` with its corresponding path, for example:
+
+```bash
+python predict.py \
+  --test_data TiZrHfNbTa_val.json \
+  --embedding onehot-embedding.json \
+  --modelpath runs/TiZrHfNbTa/best.pth.tar \
+  --savepath validation_predictions.xlsx
+```
+
+The `--test_data` argument specifies the input dataset; its name does not make the supplied data an independent test set.
+
+Predictions obtained from `TiZrHfNbTa_val.json` must be identified as validation predictions. Do not use the empty deposited test JSON for these commands.
 
 ## 8. NCGNN-assisted MMC simulations
 
 Separate calculation directories are provided for 2000, 2800, and 3600 K.
 
-For example, after placing the required checkpoint and JSON file in the 2000 K directory:
+After placing the required checkpoint and JSON file in the corresponding temperature directory, run the calculation from that directory.
+
+For example, from the repository root:
 
 ```bash
 conda activate hecc-sro
@@ -426,7 +446,9 @@ For reproducible calculations, retain:
 - Random seeds.
 - Temperatures, vacancy concentrations, and simulation lengths.
 
-The supplied examples verify model loading, prediction, and short kMC execution. Reproducing the complete manuscript calculations requires the corresponding production inputs, model files, and simulation settings.
+The supplied examples verify model loading, prediction, and short kMC execution.
+
+Reproducing the complete manuscript calculations requires the corresponding production inputs, model files, and simulation settings.
 
 Small numerical differences may arise across software versions or hardware. Short stochastic trajectories can also differ because of numerical changes affecting event selection.
 
@@ -446,9 +468,12 @@ The NCGNN implementation builds on the framework developed by Wang and colleague
 
 If you use this repository, please cite the associated manuscript and the relevant underlying methods.
 
-For the deposited SRO files, cite:
+For the deposited SRO files, cite the specific Zenodo version used:
 
-Lu, Wenyu. *DFT Training Data and NCGNN Model for Chemical Short-Range Order in (TiZrHfNbTa)C*. Zenodo. https://doi.org/10.5281/zenodo.25127306
+- **Configuration data:** Lu, Wenyu. *DFT Training Data and NCGNN Model for Chemical Short-Range Order in (TiZrHfNbTa)C*. Zenodo. https://doi.org/10.5281/zenodo.25128841
+- **Trained NCGNN checkpoint and accompanying startup data:** Lu, Wenyu. *DFT Training Data and NCGNN Model for Chemical Short-Range Order in (TiZrHfNbTa)C*. Zenodo. https://doi.org/10.5281/zenodo.25127306
+
+Cite both records when using files from both versions.
 
 The final publication reference will be added when available.
 
