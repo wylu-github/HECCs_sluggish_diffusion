@@ -225,13 +225,14 @@ Scalers and model files from different mechanisms must not be interchanged.
 ## 5. kMC simulations
 
 The following commands are run from the repository root using the `hecc-kmc` environment.
+All drivers default to the four equiatomic metal sublattices in (TiZrHf)C,
+(TiZrHfNb)C, (TiZrHfNbTa)C, and (HfNbTa)C. Use `--systems` to select a subset.
 
 ### 5.1 Temperature-dependent metallic diffusion
 
 ```bash
 python kMC/code/run_vme_all_systems_temperatures.py \
   --workdir kMC/model \
-  --systems TiZrHf,TiZrHfNb,HfNbTa \
   --temperatures 2000,2400,2800,3200,3600 \
   --steps 100000 \
   --workers 1 \
@@ -243,7 +244,6 @@ python kMC/code/run_vme_all_systems_temperatures.py \
 ```bash
 python kMC/code/run_vc_all_systems_temperatures.py \
   --workdir kMC/model \
-  --systems TiZrHf,TiZrHfNb,HfNbTa \
   --temperatures 2000,2400,2800,3200,3600 \
   --steps 100000 \
   --workers 1 \
@@ -252,20 +252,32 @@ python kMC/code/run_vc_all_systems_temperatures.py \
 
 The `--workdir kMC/model` argument identifies the directory containing the model files and reference structure.
 
-The supplied temperature-sweep drivers enumerate two-, three-, and four-metal compositions. Their `--systems` option selects entries from those predefined compositions. Other compositions require modification of the composition configuration in the source code.
+### 5.3 Metallic diffusion with carbon vacancies
 
-### 5.3 Carbon-vacancy concentration series
+The `V_Me_C` temperature series uses one metal vacancy and 100 fixed carbon
+vacancies (2.5% of the 4000 carbon sites).
+
+```bash
+python kMC/code/run_vme_all_systems_temperatures.py \
+  --workdir kMC/model \
+  --carbon-vacancies 100 \
+  --output metallic_diffusion_with_carbon_vacancies.xlsx
+```
+
+For the concentration series at 2800 K, run:
 
 ```bash
 python kMC/code/run_vme_all_systems_carbon_content.py \
   --workdir kMC/model \
-  --systems TiZrHf,HfNbTa \
   --steps 100000 \
   --workers 1 \
   --output metallic_diffusion_carbon_vacancies.xlsx
 ```
 
 The supplied concentration-series driver uses 2800 K and introduces 100–600 carbon vacancies into a reference carbon sublattice containing 4000 sites.
+The supplied ZrC cell is a lattice template. The drivers assign the metal
+occupations and vacancy positions from seeded random draws. Comparisons with
+historical runs using other atomic arrangements or seeds can therefore differ.
 
 ### 5.4 Algorithm and outputs
 

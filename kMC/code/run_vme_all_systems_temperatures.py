@@ -1,8 +1,8 @@
-"""Batch metal-vacancy KMC for every equiatomic 2-, 3-, and 4-metal carbide.
+"""Temperature sweeps for the four reference metal-vacancy KMC systems.
 
 Put this script beside fast_kmc.py, the VZr/VZr_VC model files, scalers,
 migration_energy_nn.py, get_feature_ase.py, and POSCAR_101010_ZrC.
-The default production calculation is 25 systems x 5 temperatures x 100000 steps.
+The default production calculation is 4 systems x 5 temperatures x 100000 steps.
 """
 
 import argparse
@@ -20,21 +20,23 @@ import pandas as pd
 
 ELEMENTS = ("Ti", "Zr", "Hf", "Nb", "Ta")
 TEMPERATURES = (3600, 3200, 2800, 2400, 2000)
-TEMPERATURE_SYSTEM_SIZES = (2, 3, 4)
+REFERENCE_SYSTEMS = ("TiZrHf", "TiZrHfNb", "TiZrHfNbTa", "HfNbTa")
+SEED_SYSTEM_ORDER = (2, 3, 4, 5)
 
 
 def all_systems(sizes=(2, 3)):
     return ["".join(x) for n in sizes for x in itertools.combinations(ELEMENTS, n)]
 
 
-def selected_systems(text, sizes=(2, 3)):
-    systems = all_systems(sizes)
+def selected_systems(text):
     if not text:
-        return systems
-    requested = [x.strip() for x in text.split(",") if x.strip()]
-    unknown = sorted(set(requested) - set(systems))
+        return list(REFERENCE_SYSTEMS)
+    requested = list(dict.fromkeys(x.strip() for x in text.split(",") if x.strip()))
+    unknown = sorted(set(requested) - set(REFERENCE_SYSTEMS))
     if unknown:
-        raise ValueError(f"Unknown systems: {unknown}; allowed: {systems}")
+        raise ValueError(f"Unknown systems: {unknown}; allowed: {REFERENCE_SYSTEMS}")
+    if not requested:
+        raise ValueError("Select at least one reference system")
     return requested
 
 
@@ -45,7 +47,7 @@ def composition_text(system):
         if element in rest:
             found.append(element)
             rest = rest.replace(element, "", 1)
-    if rest or len(found) not in (2, 3, 4):
+    if rest or len(found) not in (2, 3, 4, 5):
         raise ValueError(f"Cannot parse system {system}")
     return ",".join(f"{element}=1" for element in found)
 
@@ -71,7 +73,7 @@ def run_task(task):
     event_seed = structure_seed + int(task["temperature"])
     composition = fast.parse_composition(composition_text(task["system"]))
     atoms, vacancy = fast.prepare_atoms(
-        Path(task["poscar"]), composition, carbon_vacancies=0, seed=structure_seed
+        Path(task["poscar"]), composition, carbon_vacancies=task["carbon_vacancies"], seed=structure_seed
     )
     random.seed(event_seed)
     np.random.seed(event_seed)
@@ -106,7 +108,7 @@ def run_task(task):
         "temperature_K": task["temperature"],
         "structure_seed": structure_seed,
         "event_seed": event_seed,
-        "carbon_vacancies": 0,
+        "carbon_vacancies": task["carbon_vacancies"],
         **result,
     }
 
@@ -122,7 +124,8 @@ def save_checkpoint(path, rows):
 
 
 def write_excel(path, rows, systems, temperatures):
-    good = [r for r in rows if r.get("status") == "ok"]
+    good = [r for r in rows if r.get("status") == "ok" and r["system"] in systems
+            and r["temperature_K"] in temperatures]
     order = {v: i for i, v in enumerate(temperatures)}
     good.sort(key=lambda r: (systems.index(r["system"]), order[int(r["temperature_K"])]))
     summary = pd.DataFrame(
@@ -156,7 +159,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--workdir", type=Path, default=Path(__file__).resolve().parent)
     parser.add_argument("--poscar", type=Path, default=None)
-    parser.add_argument("--output", type=Path, default=Path("all_vme_temperatures.xlsx"))
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--carbon-vacancies", type=int, default=0,
+                        help="0 for V_Me; use 100 for the V_Me_C reference temperature series")
     parser.add_argument("--steps", type=int, default=100000)
     parser.add_argument("--temperatures", default=",".join(map(str, TEMPERATURES)))
     parser.add_argument("--systems", default="", help="Comma-separated subset, e.g. TiZr,HfNbTa")
@@ -169,15 +174,21 @@ def main():
     args = parser.parse_args()
     args.workdir = args.workdir.resolve()
     args.poscar = (args.poscar or (args.workdir / "POSCAR_101010_ZrC")).resolve()
-    args.output = args.output.resolve()
+    if args.carbon_vacancies < 0:
+        parser.error("--carbon-vacancies must be non-negative")
+    default_output = ("all_vme_temperatures.xlsx" if args.carbon_vacancies == 0
+                      else f"all_vme_c{args.carbon_vacancies}_temperatures.xlsx")
+    args.output = (args.output or Path(default_output)).resolve()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temperatures = [int(x) for x in args.temperatures.split(",") if x.strip()]
-    systems = selected_systems(args.systems, TEMPERATURE_SYSTEM_SIZES)
+    systems = selected_systems(args.systems)
     checkpoint = args.output.with_suffix(".checkpoint.json")
     rows = [] if args.fresh or not checkpoint.exists() else json.loads(checkpoint.read_text(encoding="utf-8"))
+    if any(r.get("carbon_vacancies", 0) != args.carbon_vacancies for r in rows):
+        parser.error("Checkpoint uses a different carbon-vacancy count. Choose a new --output.")
     completed = {key(r) for r in rows if r.get("status") == "ok"}
     tasks = []
-    system_order = all_systems(TEMPERATURE_SYSTEM_SIZES)
+    system_order = all_systems(SEED_SYSTEM_ORDER)
     for system in systems:
         for temperature in temperatures:
             if f"{system}|{temperature}" in completed:
@@ -189,6 +200,7 @@ def main():
                     "system": system,
                     "system_index": system_order.index(system),
                     "temperature": temperature,
+                    "carbon_vacancies": args.carbon_vacancies,
                     "steps": args.steps,
                     "base_seed": args.base_seed,
                     "boxsize": args.boxsize,

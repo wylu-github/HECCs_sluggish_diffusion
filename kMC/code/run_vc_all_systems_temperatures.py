@@ -1,4 +1,4 @@
-"""Batch carbon-vacancy KMC for every equiatomic 2-, 3-, and 4-metal carbide.
+"""Temperature sweeps for the four reference carbon-vacancy KMC systems.
 
 Keep this file beside run_vme_all_systems_temperatures.py, fast_kmc.py, the
 VC model/scaler/parameter files, and POSCAR_101010_ZrC. The 45-component VC
@@ -23,6 +23,7 @@ from ase.io import read
 from scipy.spatial import cKDTree
 
 from run_vme_all_systems_temperatures import (
+    SEED_SYSTEM_ORDER,
     all_systems,
     composition_text,
     load_fast_module,
@@ -31,7 +32,6 @@ from run_vme_all_systems_temperatures import (
 
 TEMPERATURES = (3600, 3200, 2800, 2400, 2000)
 SPECIES = ("Ti", "Zr", "Hf", "Nb", "Ta")
-TEMPERATURE_SYSTEM_SIZES = (2, 3, 4)
 
 
 def shell(tree, site, cutoff):
@@ -208,7 +208,10 @@ def failure_row(task, error):
 
 
 def write_excel(path, rows, systems, temperatures):
-    good = [r for r in rows if r.get("status") == "ok"]
+    good = [r for r in rows if r.get("status") == "ok" and r["system"] in systems
+            and r["temperature_K"] in temperatures]
+    if not good:
+        return
     order = {v: i for i, v in enumerate(temperatures)}
     good.sort(key=lambda r: (systems.index(r["system"]), order[int(r["temperature_K"])]))
     summary = pd.DataFrame(
@@ -262,11 +265,11 @@ def main():
     args.output = args.output.resolve()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temperatures = [int(x) for x in args.temperatures.split(",") if x.strip()]
-    systems = selected_systems(args.systems, TEMPERATURE_SYSTEM_SIZES)
+    systems = selected_systems(args.systems)
     checkpoint = args.output.with_suffix(".checkpoint.json")
     rows = [] if args.fresh or not checkpoint.exists() else json.loads(checkpoint.read_text(encoding="utf-8"))
     completed = {row_key(r) for r in rows if r.get("status") == "ok"}
-    system_order = all_systems(TEMPERATURE_SYSTEM_SIZES)
+    system_order = all_systems(SEED_SYSTEM_ORDER)
     tasks = []
     for system in systems:
         for temperature in temperatures:

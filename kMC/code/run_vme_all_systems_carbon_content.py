@@ -1,7 +1,7 @@
 """Metal-vacancy KMC at 2800 K versus carbon-vacancy content.
 
 Keep this file beside run_vme_all_systems_temperatures.py and the model folder.
-Default production grid: 20 systems x VC={100,200,300,400,500,600} x 100000 steps.
+Default production grid: 4 systems x VC={100,200,300,400,500,600} x 100000 steps.
 """
 
 import argparse
@@ -16,6 +16,7 @@ import pandas as pd
 from ase.io import read
 
 from run_vme_all_systems_temperatures import (
+    SEED_SYSTEM_ORDER,
     all_systems,
     composition_text,
     load_fast_module,
@@ -95,7 +96,8 @@ def save_checkpoint(path, rows):
 
 
 def write_excel(path, rows, systems, contents):
-    good = [r for r in rows if r.get("status") == "ok"]
+    good = [r for r in rows if r.get("status") == "ok" and r["system"] in systems
+            and r["carbon_vacancies"] in contents]
     good.sort(key=lambda r: (systems.index(r["system"]), contents.index(int(r["carbon_vacancies"]))))
     summary = pd.DataFrame(
         [
@@ -160,7 +162,7 @@ def main():
     checkpoint = args.output.with_suffix(".checkpoint.json")
     rows = [] if args.fresh or not checkpoint.exists() else json.loads(checkpoint.read_text(encoding="utf-8"))
     completed = {row_key(r) for r in rows if r.get("status") == "ok"}
-    system_order = all_systems()
+    system_order = all_systems(SEED_SYSTEM_ORDER)
     tasks = []
     for system in systems:
         for content in contents:
