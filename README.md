@@ -319,12 +319,16 @@ The supplied reference cell contains 8000 atoms before vacancy introduction, com
 
 Batch checkpoint files store completed calculation results. They do not provide a complete restart of an individual atomic trajectory. Use a new output filename when changing simulation settings.
 
-The spreadsheets and checkpoints in `kMC/results/` retain the available
-historical results for the four reference compositions. The temperature
-archives contain TiZrHf, TiZrHfNb, and HfNbTa. The 2800 K
-`vme_carbon_content` archive contains TiZrHf and HfNbTa. The original run
-logs describe broader historical sweeps. A fixed-concentration temperature
-sweep uses a separate output.
+The four workbooks under `kMC/results/` consolidate the historical reference
+tables for TiZrHf, TiZrHfNb, TiZrHfNbTa, and HfNbTa. They cover the `V_Me`
+and `V_C` temperature sweeps, the `V_Me_C` temperature sweep with 100 carbon
+vacancies, and the `V_Me_C` concentration sweep at 2800 K. Missing values are
+preserved. In the TiZrHfNb `V_Me_C` temperature table, the 2800 K diffusivity
+and correlation factor are blank, and the reported jump frequency is
+inconsistent with the corresponding 100-vacancy concentration-table entry.
+Treat this temperature-table row as unverified. Files named
+`*.simulation-checkpoint.json` and the run logs document separate batch
+simulations. Save new runs to a separate output path.
 The quick-start runs verify execution. To assess numerical agreement with a
 historical result, match the full starting structure, vacancy configuration,
 temperature and jump count, and compare the diffusivity, jump frequency and
