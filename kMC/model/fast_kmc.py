@@ -230,8 +230,11 @@ def calculate_jump_frequency(step, atom_num, total_time):
 
 
 def choose_event(probabilities):
-    cumulative = np.cumsum(probabilities)
-    return int(np.searchsorted(cumulative, np.random.rand()))
+    cumulative = np.cumsum(probabilities, dtype=np.float64)
+    if not np.isfinite(cumulative[-1]) or cumulative[-1] <= 0:
+        raise FloatingPointError("Invalid total probability for metal-vacancy jump")
+    threshold = min(np.random.rand() * cumulative[-1], np.nextafter(cumulative[-1], 0.0))
+    return int(np.searchsorted(cumulative, threshold, side="right"))
 
 
 def update_unwrapped_position(old_position, vacancy_site, boxsize):

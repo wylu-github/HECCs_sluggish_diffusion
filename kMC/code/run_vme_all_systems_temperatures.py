@@ -186,7 +186,11 @@ def main():
     rows = [] if args.fresh or not checkpoint.exists() else json.loads(checkpoint.read_text(encoding="utf-8"))
     if any(r.get("carbon_vacancies", 0) != args.carbon_vacancies for r in rows):
         parser.error("Checkpoint uses a different carbon-vacancy count. Choose a new --output.")
-    completed = {key(r) for r in rows if r.get("status") == "ok"}
+    matching = [r for r in rows if r.get("status") == "ok"
+                and r["system"] in systems and r["temperature_K"] in temperatures]
+    if any(r["steps"] != args.steps for r in matching):
+        parser.error("Checkpoint settings differ from this run. Choose a new --output.")
+    completed = {key(r) for r in matching}
     tasks = []
     system_order = all_systems(SEED_SYSTEM_ORDER)
     for system in systems:

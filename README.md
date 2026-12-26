@@ -203,9 +203,20 @@ python train_and_evaluate.py
 
 The same procedure applies in `ML/model_VZr_VC/` and `ML/model_VC/`.
 
-The tuning script performs a grid search with five-fold cross-validation. The final training script uses an 80/20 row split.
+For a new fit, the scripts reserve the same fixed 20% row holdout before
+hyperparameter tuning or scaling. The grid search uses five folds within the
+remaining 80%, with a scaler fitted separately on each fold's training rows.
+Final training saves a scaler fitted on the 80% training split alongside its
+weights. This row-level holdout measures performance on held-out configurations
+from the supplied tables. Generalization to unseen compositions requires a
+composition-disjoint evaluation.
 
-The original scripts fit the feature scaler before partitioning the feature table. The supplied scripts preserve this preprocessing procedure; this should be considered when interpreting their evaluation metrics.
+The distributed weights, scalers and archived predictions come from the
+historical workflow, which fitted the scaler before partitioning and included
+the full table in hyperparameter tuning. Treat the archived metrics as
+historical diagnostics. The new training protocol can produce different weights
+and metrics. The distributed migration-barrier models apply two affine layers
+in sequence, without a hidden activation in these checkpoints.
 
 Training and tuning can overwrite saved models, scalers, and prediction files. Use a separate working copy when retaining the archived results.
 
@@ -230,6 +241,8 @@ All drivers default to the four equiatomic metal sublattices in (TiZrHf)C,
 
 ### 5.1 Temperature-dependent metallic diffusion
 
+`V_Me` starts with one metal vacancy and a fully occupied carbon sublattice.
+
 ```bash
 python kMC/code/run_vme_all_systems_temperatures.py \
   --workdir kMC/model \
@@ -240,6 +253,8 @@ python kMC/code/run_vme_all_systems_temperatures.py \
 ```
 
 ### 5.2 Temperature-dependent carbon diffusion
+
+`V_C` starts with one carbon vacancy and a fully occupied metal sublattice.
 
 ```bash
 python kMC/code/run_vc_all_systems_temperatures.py \
@@ -290,13 +305,28 @@ For each kMC event:
 5. Advance time by `Δt = −ln(u)/Σr`, where `u` is uniformly distributed between zero and one.
 6. Update atomic positions and accumulated diffusion statistics.
 
-The scripts export diffusivities, correlation factors, jump frequencies, elapsed simulation times, and completed jump counts.
+Each workbook contains a `Summary` sheet and one sheet per selected composition.
+On the composition sheets, `Folder` is the temperature in kelvin for a
+temperature sweep or the number of carbon vacancies for a concentration sweep.
+`Total time` is simulated time in seconds. The summary includes the accepted
+jump count and the random seeds. The attempt frequencies in the supplied
+implementation are 1.039 × 10¹³ s⁻¹ for metal hops and 3.926 × 10¹³ s⁻¹ for
+carbon hops.
 
 Tracer diffusivities are calculated from the accumulated mean-square displacements using `D = MSD/(6t)`, with conversion from Å²/s to m²/s.
 
 The supplied reference cell contains 8000 atoms before vacancy introduction, comprising 4000 metallic sites and 4000 carbon sites. Several geometric and normalization settings are specific to this reference cell. Changing the cell size requires consistent updates to these settings.
 
 Batch checkpoint files store completed calculation results. They do not provide a complete restart of an individual atomic trajectory. Use a new output filename when changing simulation settings.
+
+The spreadsheets and checkpoints in `kMC/results/` are historical outputs
+from broader composition sweeps, including systems outside the four currently
+selected by the drivers. The `vme_carbon_content` archive is a concentration
+sweep at 2800 K. A fixed-concentration temperature sweep uses a separate output.
+The quick-start runs verify execution. To assess numerical agreement with a
+historical result, match the full starting structure, vacancy configuration,
+temperature and jump count, and compare the diffusivity, jump frequency and
+correlation factor across multiple seeds where possible.
 
 ## 6. SRO data and trained NCGNN checkpoint
 
@@ -328,9 +358,9 @@ Each temperature directory under `SRO/NCGNN_MC/` requires access to:
 - `onehot-embedding.json`
 - `POSCAR`
 
-The MMC energy predictor reads the JSON file specified by `args["train_data"]` in the checkpoint to reconstruct input feature dimensions. This JSON is used during model initialization; the NCGNN is not retrained during MMC.
-
-Ensure that the path stored in the checkpoint resolves correctly from the directory in which MMC is executed. Shared files can be copied into each temperature directory.
+The MMC driver first looks for `TiZrHfNbTa_train.json` beside the checkpoint
+and falls back to the training-data path recorded in the checkpoint. It reads a
+reference configuration to determine the model's input feature dimensions.
 
 ## 7. NCGNN training and energy prediction
 
@@ -430,7 +460,8 @@ At each MMC step:
 5. Accept the exchange if `ΔE ≤ 0`; otherwise, accept it with probability `exp[−ΔE/(kB T)]`.
 6. Record the energy and Warren–Cowley SRO parameters.
 
-MMC steps represent configurational sampling and do not correspond to physical elapsed time.
+MMC steps represent configurational sampling. The per-step time in the log
+measures wall-clock execution time.
 
 The supplied MMC input structures contain 216 atoms. Applying the energy model to a different supercell size requires separate validation.
 

@@ -120,14 +120,12 @@ if __name__ == "__main__":
     features = data.iloc[:, 1:-1].values
     targets = data.iloc[:, -1].values
 
-    scaler = StandardScaler()
-    features = scaler.fit_transform(features)
-
-    features = torch.tensor(features, dtype=torch.float32)
-    targets = torch.tensor(targets, dtype=torch.float32).view(-1, 1)
-
-    # Split into train and test sets
     train_features, test_features, train_targets, test_targets = train_test_split(features, targets, test_size=0.2, random_state=12)
+    scaler = StandardScaler()
+    train_features = torch.tensor(scaler.fit_transform(train_features), dtype=torch.float32)
+    test_features = torch.tensor(scaler.transform(test_features), dtype=torch.float32)
+    train_targets = torch.tensor(train_targets, dtype=torch.float32).reshape(-1, 1)
+    test_targets = torch.tensor(test_targets, dtype=torch.float32).reshape(-1, 1)
 
     train_dataset = TensorDataset(train_features, train_targets)
     test_dataset = TensorDataset(test_features, test_targets)
@@ -155,5 +153,6 @@ if __name__ == "__main__":
 
     # Save the final trained model
     torch.save(model.state_dict(), "final_VZr_VC_model.pth")
+    joblib.dump(scaler, "scaler_VZr_VC.pkl")
     print("Final model saved to final_VZr_VC_model.pth.pth")
 

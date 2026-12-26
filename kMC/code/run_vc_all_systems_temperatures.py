@@ -268,7 +268,12 @@ def main():
     systems = selected_systems(args.systems)
     checkpoint = args.output.with_suffix(".checkpoint.json")
     rows = [] if args.fresh or not checkpoint.exists() else json.loads(checkpoint.read_text(encoding="utf-8"))
-    completed = {row_key(r) for r in rows if r.get("status") == "ok"}
+    midpoint_mode = "legacy" if args.legacy_midpoint else "periodic"
+    matching = [r for r in rows if r.get("status") == "ok"
+                and r["system"] in systems and r["temperature_K"] in temperatures]
+    if any(r["steps"] != args.steps or r["midpoint_mode"] != midpoint_mode for r in matching):
+        parser.error("Checkpoint settings differ from this run. Choose a new --output.")
+    completed = {row_key(r) for r in matching}
     system_order = all_systems(SEED_SYSTEM_ORDER)
     tasks = []
     for system in systems:

@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader, TensorDataset
-from sklearn.model_selection import KFold
+from sklearn.model_selection import KFold, train_test_split
 from sklearn.preprocessing import StandardScaler
 import joblib
 import pandas as pd
@@ -53,8 +53,11 @@ def hyperparameter_tuning(features, targets, num_epochs=100):
             for batch_size in batch_sizes:
                 fold_losses = []
                 for train_idx, val_idx in kf.split(features):
-                    train_features, val_features = features[train_idx], features[val_idx]
-                    train_targets, val_targets = targets[train_idx], targets[val_idx]
+                    scaler = StandardScaler()
+                    train_features = torch.tensor(scaler.fit_transform(features[train_idx]), dtype=torch.float32)
+                    val_features = torch.tensor(scaler.transform(features[val_idx]), dtype=torch.float32)
+                    train_targets = torch.tensor(targets[train_idx], dtype=torch.float32).reshape(-1, 1)
+                    val_targets = torch.tensor(targets[val_idx], dtype=torch.float32).reshape(-1, 1)
 
                     train_dataset = TensorDataset(train_features, train_targets)
                     val_dataset = TensorDataset(val_features, val_targets)
@@ -89,12 +92,8 @@ if __name__ == "__main__":
     features = data.iloc[:, 1:-1].values
     targets = data.iloc[:, -1].values
 
-    scaler = StandardScaler()
-    features = scaler.fit_transform(features)
-    joblib.dump(scaler, 'scaler_VC.pkl')
-
-    features = torch.tensor(features, dtype=torch.float32)
-    targets = torch.tensor(targets, dtype=torch.float32).view(-1, 1)
+    torch.manual_seed(420)
+    features, _, targets, _ = train_test_split(features, targets, test_size=0.2, random_state=42)
 
     # Perform hyperparameter tuning
     best_params = hyperparameter_tuning(features, targets)

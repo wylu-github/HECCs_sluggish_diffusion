@@ -67,7 +67,11 @@ args.cuda = not args.disable_cuda and torch.cuda.is_available()
 
 def main():
     global args, best_mae_error
+    if not os.path.isfile(args.modelpath):
+        raise FileNotFoundError(f"Checkpoint not found: {args.modelpath}")
     dataset = SSDataset(args.test_data, args.embedding)
+    if len(dataset) == 0:
+        raise ValueError(f"No configurations in {args.test_data}")
     
     test_loader = DataLoader(dataset, batch_size = args.batch_size,
                               collate_fn = collate_batch, shuffle = False)
@@ -99,15 +103,10 @@ def main():
     normalizer = Normalizer(torch.zeros(3))
     device = torch.device('cuda:0') if args.cuda else torch.device('cpu')
     # print(device)
-    if os.path.isfile(args.modelpath):
-        print("=> loading model '{}'".format(args.modelpath))
-        checkpoint = torch.load(args.modelpath,
-                                map_location=lambda storage, loc: storage)
-        model.load_state_dict(checkpoint['state_dict'])
-        normalizer.load_state_dict(checkpoint['normalizer'], device)
-
-    else:
-        print("=> no model found at '{}'".format(args.modelpath))
+    print("=> loading model '{}'".format(args.modelpath))
+    checkpoint = torch.load(args.modelpath, map_location="cpu")
+    model.load_state_dict(checkpoint['state_dict'])
+    normalizer.load_state_dict(checkpoint['normalizer'], device)
         
     formula_list, output_list, target_list = [],[],[]
     model.eval()

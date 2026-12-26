@@ -63,7 +63,9 @@ class NGCNNEnergyModel:
         args = ckpt["args"]
 
         # 构造一个 dummy dataset 只为拿特征维度
-        with open(args["train_data"], "r") as f:
+        local_train_data = os.path.join(os.path.dirname(checkpoint), "TiZrHfNbTa_train.json")
+        train_data = local_train_data if os.path.isfile(local_train_data) else args["train_data"]
+        with open(train_data, "r", encoding="utf-8") as f:
             data = json.load(f)
         first_key = next(iter(data.keys()))
 
@@ -330,7 +332,7 @@ def mmc_run(atoms, steps, start_temperature, end_temperature, ngcnn_model):
             site_i = site_j = [0.0, 0.0, 0.0]
 
         logging.info(
-            f"Step {step:>4} | Temp: {temp:.2f} K | Δt: {delta_time:.2e} s | "
+            f"Step {step:>4} | Temp: {temp:.2f} K | Wall interval: {delta_time:.2e} s | "
             f"Accepted: {str(accepted):<5} | Enthalpy: {enthalpy:.4f} eV | "
             f"Prob: {prob:.4e} | Atom: {selected_species:<2} | Site A: {site_i} | Site B: {site_j}"
         )
