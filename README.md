@@ -1,14 +1,6 @@
 # Sluggish Diffusion in High-Entropy Carbide Ceramics
 
-This repository contains the machine-learning models, kinetic Monte Carlo (kMC) simulations, and chemical short-range-order (SRO) calculations used in:
-
-**“Unveiling the existence and origin of sluggish diffusion in high-entropy ceramics”**
-
-The code supports three main workflows:
-
-- Training and evaluating neural-network models for vacancy-mediated migration barriers.
-- Performing machine-learning-assisted kMC simulations of metallic and carbon diffusion.
-- Training a nested crystal graph neural network (NCGNN) and coupling it with Metropolis Monte Carlo (MMC) simulations to investigate chemical SRO.
+Code and data for **“Unveiling the existence and origin of sluggish diffusion in high-entropy ceramics.”** The repository contains vacancy-migration barrier models, kinetic Monte Carlo (kMC) simulations of metal and carbon diffusion, and nested crystal graph neural network (NCGNN) calculations of chemical short-range order (SRO) with Metropolis Monte Carlo (MMC).
 
 ## 1. Repository contents
 
@@ -38,11 +30,11 @@ The code supports three main workflows:
 | `VZr_VC` | M–VMC: metallic atom exchange with a metal–carbon divacancy |
 | `VC` | C–VC: carbon atom exchange with a carbon vacancy |
 
-`VZr` is a legacy identifier used in filenames and does not restrict the migrating metallic species to Zr.
+`VZr` is the legacy filename label for a vacancy on the metal sublattice.
 
 ## 2. System requirements and installation
 
-Two separate Python environments are used. Install the migration-barrier/kMC and SRO dependencies in separate environments.
+Use `hecc-kmc` for migration barriers and diffusion simulations, and `hecc-sro` for NCGNN and MMC.
 
 ### 2.1 Download the repository
 
@@ -105,9 +97,7 @@ conda activate hecc-sro
 python -m pip install -r requirements-sro.txt
 ```
 
-The SRO requirements file specifies the CUDA 12.1 PyTorch build and the corresponding torch-scatter wheel source. These builds must remain compatible.
-
-Installation time depends on network speed and the availability of precompiled packages. Installation time on a standard desktop computer has not been benchmarked.
+The SRO requirements pair PyTorch's CUDA 12.1 build with the corresponding torch-scatter wheels.
 
 ## 3. Quick-start examples
 
@@ -168,9 +158,7 @@ To change the number of jumps:
 python examples/run_kmc_demo.py --steps 1000
 ```
 
-The default example is intended to verify execution and output generation. Diffusivities from 100 jumps should not be treated as converged production results.
-
-In an additional CPU verification environment using Python 3.12.16 and PyTorch 2.6.0, the metallic and carbon examples took approximately 5 s and 8 s, respectively, including subprocess startup. These timings are indicative and depend on the computer and software environment.
+The 100-jump runs check execution and output. See [the examples page](examples/README.md) for reference outputs and timings.
 
 ## 4. Migration-barrier models
 
@@ -401,7 +389,7 @@ python main_new.py \
 
 The output directory must exist. Retain the trailing slash in `--savepath`.
 
-The training procedure uses the validation MAE to select the best checkpoint. A dataset used for checkpoint selection is a validation set and should be distinguished from an independent test set.
+Training selects the checkpoint with the lowest validation MAE.
 
 The optional `split_json.py` script partitions a complete JSON dataset. Its current default ratios allocate 80% to training and 20% to validation, leaving the test subset empty. Adjust the splitting procedure if an additional independent test set is required.
 
@@ -429,9 +417,7 @@ python predict.py \
   --savepath validation_predictions.xlsx
 ```
 
-The `--test_data` argument specifies the input dataset; its name does not make the supplied data an independent test set.
-
-Predictions obtained from `TiZrHfNbTa_val.json` must be identified as validation predictions. Do not use the empty deposited test JSON for these commands.
+These commands produce validation predictions from `TiZrHfNbTa_val.json`.
 
 ## 8. NCGNN-assisted MMC simulations
 
@@ -478,7 +464,7 @@ The calculation generates:
 
 The supplied scripts perform 10,000 trial exchanges. Running them can overwrite existing results; use separate working copies to retain archived calculations.
 
-Archived logs record approximately 18–23 h for the complete MMC runs. These are historical run times, and the hardware configuration for those runs has not been independently documented. They should not be interpreted as desktop benchmarks.
+The archived MMC logs report wall-clock times of approximately 18–23 h.
 
 ## 9. Reproducibility
 
